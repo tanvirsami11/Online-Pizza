@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Amar Pizza</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"/>
+  <style>
+    body {
+      background-color: #fff5f0;
+    }
+
+    .header {
+      background-color: #3eb5e5;
+      color: white;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .pizza-card {
+      cursor: pointer;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      padding: 15px;
+      text-align: center;
+      background: white;
+      margin-bottom: 15px;
+    }
+
+    .pizza-card:hover {
+      border-color: #3eb5e5;
+      background-color: #fff0ee;
+    }
+
+    .pizza-card.selected {
+      border-color: #3eb5e5;
+      background-color: #ffe8e4;
+    }
+
+    .cart-box {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .btn-header {
+      background-color: #3eb5e5;
+      border-color: #3eb5e5;
+      color: white;
+    }
+
+    .btn-header:hover,
+    .btn-header:focus {
+      background-color: #3395c9;
+      border-color: #3395c9;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h2>🍕Amar Pizza</h2>
+  <p class="mb-0">Get your favourite pizza online</p>
+</div>
+
+<div class="container">
+  <div class="row">
+
+    <!-- Menu section -->
+    <div class="col-md-7">
+      <h5 class="mb-3">Choose your bite:</h5>
+      <div class="row" id="menuSection">
+
+      </div>
+    </div>
+
+    <!-- Cart + form section -->
+    <div class="col-md-5">
+      <div class="cart-box mb-4">
+        <h5>🛒 Your Cart</h5>
+        <div id="cartList">
+          <p class="text-muted">Your cart is empty.</p>
+        </div>
+        <hr/>
+        <strong>Total: <span id="cartTotal">€0.00</span></strong>
+      </div>
+
+      <!-- Order form -->
+      <div class="card p-3">
+        <h5>Your Details</h5>
+        <div class="mb-2">
+          <label class="form-label">Name</label>
+          <input type="text" id="inputName" class="form-control" placeholder="Your full name"/>
+        </div>
+        <div class="mb-2">
+          <label class="form-label">Phone</label>
+          <input type="text" id="inputPhone" class="form-control" placeholder="e.g. +36 30 123 4567"/>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Delivery Address</label>
+          <textarea id="inputAddress" class="form-control" rows="2" placeholder="Street, city, postal code"></textarea>
+        </div>
+        <button class="btn btn-header w-100" onclick="placeOrder()">Place Order</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+
+
+const menu = [
+  { id: 1, name: "Margherita",    price: 9.90,  emoji: "🧀", description: "Tomato, mozzarella, basil" },
+  { id: 2, name: "Pepperoni",     price: 11.90, emoji: "🍕", description: "Tomato, mozzarella, pepperoni" },
+  { id: 3, name: "Meat Lover",   price: 12.90, emoji: "🍗", description: "BBQ sauce, chicken, onion" },
+  { id: 4, name: "Veg Pizza",   price: 12.00, emoji: "🥦", description: "Peppers, mushrooms, olives" },
+
+];
+
+<!-- cart does what a cart actually does. -->
+const cart = {};
+
+function showMenu() {
+  const section = document.getElementById("menuSection");
+  section.innerHTML = "";
+
+  for (let i = 0; i < menu.length; i++) {
+    const pizza = menu[i];
+    section.innerHTML += `
+      <div class="col-6">
+        <div class="pizza-card" id="card-${pizza.id}" onclick="addToCart(${pizza.id})">
+          <div style="font-size: 2rem">${pizza.emoji}</div>
+          <strong>${pizza.name}</strong>
+          <p class="text-muted small mb-1">${pizza.description}</p>
+          <span class="badge bg-danger">€${pizza.price.toFixed(2)}</span>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// --- add a pizza to cart ---
+function addToCart(pizzaId) {
+  if (cart[pizzaId]) {
+    cart[pizzaId]++;
+  } else {
+    cart[pizzaId] = 1;
+  }
+  updateCart();
+}
+
+// --- remove one pizza from cart ---
+function removeFromCart(pizzaId) {
+  if (!cart[pizzaId]) return;
+  cart[pizzaId]--;
+  if (cart[pizzaId] === 0) {
+    delete cart[pizzaId];
+    document.getElementById("card-" + pizzaId).classList.remove("selected");
+  }
+  updateCart();
+}
+
+
+function updateCart() {
+  const cartList = document.getElementById("cartList");
+  const ids = Object.keys(cart);
+
+  if (ids.length === 0) {
+    cartList.innerHTML = "<p class='text-muted'>Nothing added yet.</p>";
+    document.getElementById("cartTotal").textContent = "€0.00";
+    return;
+  }
+
+  let html = "";
+  let total = 0;
+
+  ids.forEach(id => {
+    const pizza = menu.find(p => p.id === Number(id));
+    const subtotal = pizza.price * cart[id];
+    total += subtotal;
+
+    
+    document.getElementById("card-" + id).classList.add("selected");
+
+    html += `
+      <div class="d-flex justify-content-between align-items-center mb-1">
+        <span>${pizza.emoji} ${pizza.name}</span>
+        <div>
+          <button class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="removeFromCart(${id})">−</button>
+          <span class="mx-1">${cart[id]}</span>
+          <button class="btn btn-sm btn-outline-secondary py-0 px-1" onclick="addToCart(${id})">+</button>
+        </div>
+      </div>
+    `;
+  });
+
+  cartList.innerHTML = html;
+  document.getElementById("cartTotal").textContent = "€" + total.toFixed(2);
+}
+
+// place order function
+function placeOrder() {
+  const name    = document.getElementById("inputName").value.trim();
+  const phone   = document.getElementById("inputPhone").value.trim();
+  const address = document.getElementById("inputAddress").value.trim();
+
+  if (!name || !phone || !address) {
+    alert("Please fill in your name, phone and address.");
+    return;
+  }
+
+  if (Object.keys(cart).length === 0) {
+    alert("Please select at least one pizza.");
+    return;
+  }
+
+  // loop to make the items list 
+  const items = [];
+  const cartIds = Object.keys(cart);
+  for (let i = 0; i < cartIds.length; i++) {
+    const id = cartIds[i];
+    let pizza = null;
+    for (let j = 0; j < menu.length; j++) {
+      if (menu[j].id === Number(id)) {
+        pizza = menu[j];
+      }
+    }
+    items.push({
+      name: pizza.name,
+      quantity: cart[id],
+      price: pizza.price
+    });
+  }
+
+  // calculate total amount
+  let total = 0;
+  for (let i = 0; i < items.length; i++) {
+    total += items[i].price * items[i].quantity;
+  }
+  total = parseFloat(total.toFixed(2));
+
+  // send order to server
+  fetch("/api/orders", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name: name, phone: phone, address: address, items: items, total: total })
+  })
+  .then(function(response) {
+    return response.json();
+  })
+  .then(function(result) {
+    if (result.order) {
+      alert("Order placed successfully! We will call you to confirm.");
+      document.getElementById("inputName").value = "";
+      document.getElementById("inputPhone").value = "";
+      document.getElementById("inputAddress").value = "";
+      // clear the cart
+      const keys = Object.keys(cart);
+      for (let i = 0; i < keys.length; i++) {
+        delete cart[keys[i]];
+      }
+      // remove selected highlight from all cards
+      const cards = document.querySelectorAll(".pizza-card");
+      for (let i = 0; i < cards.length; i++) {
+        cards[i].classList.remove("selected");
+      }
+      updateCart();
+    } else {
+      alert("Error: " + result.error);
+    }
+  });
+}
+
+// run when page loads
+showMenu();
+
+</script>
+</body>
+</html>
